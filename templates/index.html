@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sistema académico | Evaluación de estudiantes</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172033; background: #f3f6fb; }
+    body { margin: 0; }
+    main { width: min(1050px, calc(100% - 32px)); margin: 40px auto; }
+    h1 { margin-bottom: 8px; }
+    .intro { color: #58657a; margin-top: 0; }
+    section { background: white; border: 1px solid #e1e7f0; border-radius: 12px; padding: 24px; margin: 22px 0; box-shadow: 0 4px 16px #1720330b; }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; align-items: end; }
+    label { display: grid; gap: 6px; font-size: .92rem; font-weight: 600; }
+    input { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid #cbd4e1; border-radius: 7px; font: inherit; }
+    button { border: 0; border-radius: 7px; padding: 11px 16px; background: #2457d6; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    .message { padding: 11px 14px; border-radius: 7px; margin: 10px 0; }
+    .error { background: #fff0ef; color: #9c2720; }
+    .success { background: #eaf8ef; color: #21663b; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+    th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #e6ebf2; }
+    th { color: #58657a; font-size: .85rem; }
+    .empty { color: #58657a; }
+    small { color: #58657a; font-weight: 400; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Sistema académico</h1>
+    <p class="intro">Registra estudiantes, consulta sus promedios y evalúa asistencia y recuperación.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <p class="message {{ category }}" role="status">{{ message }}</p>
+      {% endfor %}
+    {% endwith %}
+
+    <section aria-labelledby="form-title">
+      <h2 id="form-title">Registrar estudiante</h2>
+      <form method="post" action="{{ url_for('index') }}">
+        <label>Nombre del estudiante
+          <input name="name" required maxlength="100" autocomplete="name">
+        </label>
+        <label>Nota 1 <small>0 a 10</small>
+          <input name="grade1" type="number" min="0" max="10" step="0.01" required>
+        </label>
+        <label>Nota 2 <small>0 a 10</small>
+          <input name="grade2" type="number" min="0" max="10" step="0.01" required>
+        </label>
+        <label>Nota 3 <small>0 a 10</small>
+          <input name="grade3" type="number" min="0" max="10" step="0.01" required>
+        </label>
+        <label>Asistencia (%) <small>0 a 100</small>
+          <input name="attendance" type="number" min="0" max="100" step="0.01" required>
+        </label>
+        <label>Nota de recuperación <small>Opcional, 0 a 10</small>
+          <input name="recovery" type="number" min="0" max="10" step="0.01">
+        </label>
+        <button type="submit">Guardar evaluación</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="results-title">
+      <h2 id="results-title">Resultados</h2>
+      {% if students %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Estudiante</th><th>Promedio</th><th>Asistencia</th><th>Recuperación</th><th>Nota final</th><th>Resultado</th></tr>
+            </thead>
+            <tbody>
+              {% for student in students %}
+                <tr>
+                  <td>{{ student.name }}</td>
+                  <td>{{ "%.2f"|format(student.average) }}</td>
+                  <td>{{ "%.1f"|format(student.attendance) }}%</td>
+                  <td>{{ "%.2f"|format(student.recovery) if student.recovery is not none else "—" }}</td>
+                  <td>{{ "%.2f"|format(student.final_average) }}</td>
+                  <td>{{ student.status }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">Todavía no hay estudiantes registrados.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
