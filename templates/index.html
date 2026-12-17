@@ -1,93 +1,234 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sistema académico | Evaluación de estudiantes</title>
-  <style>
-    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172033; background: #f3f6fb; }
-    body { margin: 0; }
-    main { width: min(1050px, calc(100% - 32px)); margin: 40px auto; }
-    h1 { margin-bottom: 8px; }
-    .intro { color: #58657a; margin-top: 0; }
-    section { background: white; border: 1px solid #e1e7f0; border-radius: 12px; padding: 24px; margin: 22px 0; box-shadow: 0 4px 16px #1720330b; }
-    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; align-items: end; }
-    label { display: grid; gap: 6px; font-size: .92rem; font-weight: 600; }
-    input { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid #cbd4e1; border-radius: 7px; font: inherit; }
-    button { border: 0; border-radius: 7px; padding: 11px 16px; background: #2457d6; color: white; font: inherit; font-weight: 700; cursor: pointer; }
-    .message { padding: 11px 14px; border-radius: 7px; margin: 10px 0; }
-    .error { background: #fff0ef; color: #9c2720; }
-    .success { background: #eaf8ef; color: #21663b; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; white-space: nowrap; }
-    th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #e6ebf2; }
-    th { color: #58657a; font-size: .85rem; }
-    .empty { color: #58657a; }
-    small { color: #58657a; font-weight: 400; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema académico</title>
+<style>
+  :root {
+    --tinta: #17263c; --suave: #56647a; --linea: #d5dce6; --fondo: #eef2f7;
+    --azul: #1f4e9c; --verde: #17693f; --verde-f: #dff2e7;
+    --rojo: #a3262a; --rojo-f: #fae4e4; --ambar: #7a4b00; --ambar-f: #fff1d1;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta);
+         font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header { background: var(--tinta); color: #fff; padding: 24px 20px; }
+  header div, main { max-width: 1120px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 1.7rem; }
+  header p { margin: 4px 0 0; color: #cbd6e6; }
+  main { padding: 24px 20px 48px; display: grid; gap: 24px;
+         grid-template-columns: 320px minmax(0, 1fr); align-items: start; }
+  section { background: #fff; border: 1px solid var(--linea); border-radius: 8px; padding: 20px; }
+  h2 { margin: 0 0 16px; font-size: 1.15rem; }
+  label { display: block; font-weight: 600; margin-bottom: 14px; }
+  label span { font-weight: 400; color: var(--suave); }
+  input { display: block; width: 100%; margin-top: 4px; padding: 10px; font: inherit;
+          color: inherit; background: #fff; border: 1px solid #8794a8; border-radius: 6px; }
+  input[readonly] { background: var(--fondo); }
+  :focus-visible { outline: 3px solid #7fa8e8; outline-offset: 2px; }
+  button { font: inherit; font-weight: 600; padding: 11px 16px; border-radius: 6px;
+           border: 1px solid var(--azul); cursor: pointer; background: #fff; color: var(--azul); }
+  button.principal { width: 100%; background: var(--azul); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  #zonaRecuperacion { background: var(--ambar-f); color: var(--ambar); padding: 14px;
+                      border-radius: 6px; margin-bottom: 14px; }
+  #zonaRecuperacion p { margin: 0 0 10px; }
+  #zonaRecuperacion label { margin: 0; }
+  #mensaje { margin: 12px 0 0; min-height: 1.5em; }
+  #mensaje.error { color: var(--rojo); }
+  .tabla { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 10px 8px; text-align: right; border-bottom: 1px solid var(--linea); }
+  th { font-size: .85rem; color: var(--suave); }
+  th:nth-child(2), td:nth-child(2), th:last-child, td:last-child { text-align: left; }
+  td:nth-child(2) { overflow-wrap: anywhere; min-width: 120px; }
+  .estado { display: inline-block; padding: 3px 9px; border-radius: 4px; font-size: .88rem; font-weight: 600; }
+  .aprueba { background: var(--verde-f); color: var(--verde); }
+  .reprueba { background: var(--rojo-f); color: var(--rojo); }
+  #vacio { color: var(--suave); margin: 16px 0; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  #resumen { margin-top: 20px; padding-top: 18px; border-top: 2px solid var(--tinta); }
+  dl { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0; }
+  dt { color: var(--suave); }
+  dd { margin: 0; font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
+  @media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); } }
+</style>
 </head>
 <body>
-  <main>
-    <h1>Sistema académico</h1>
-    <p class="intro">Registra estudiantes, consulta sus promedios y evalúa asistencia y recuperación.</p>
+<header><div>
+  <h1>Sistema académico</h1>
+  <p>Registro de notas y resultado de varios estudiantes</p>
+</div></header>
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
-        <p class="message {{ category }}" role="status">{{ message }}</p>
-      {% endfor %}
-    {% endwith %}
+<main>
+  <section>
+    <h2 id="titulo">Estudiante 1</h2>
+    <form id="formulario" novalidate>
+      <label>Nombre y apellido
+        <input id="nombre" autocomplete="off" maxlength="80">
+      </label>
+      <label>Nota de medio ciclo <span>(sobre 10)</span>
+        <input id="medio" inputmode="decimal" autocomplete="off">
+      </label>
+      <label>Nota de fin de ciclo <span>(sobre 10)</span>
+        <input id="fin" inputmode="decimal" autocomplete="off">
+      </label>
+      <label>Asistencia <span>(sobre 100)</span>
+        <input id="asistencia" inputmode="decimal" autocomplete="off">
+      </label>
+      <div id="zonaRecuperacion" hidden>
+        <p id="textoRecuperacion"></p>
+        <label>Nota de recuperación (sobre 10)
+          <input id="recuperacion" inputmode="decimal" autocomplete="off">
+        </label>
+      </div>
+      <button class="principal" id="evaluar">Ver resultado</button>
+      <p id="mensaje" role="status"></p>
+    </form>
+  </section>
 
-    <section aria-labelledby="form-title">
-      <h2 id="form-title">Registrar estudiante</h2>
-      <form method="post" action="{{ url_for('index') }}">
-        <label>Nombre del estudiante
-          <input name="name" required maxlength="100" autocomplete="name">
-        </label>
-        <label>Nota 1 <small>0 a 10</small>
-          <input name="grade1" type="number" min="0" max="10" step="0.01" required>
-        </label>
-        <label>Nota 2 <small>0 a 10</small>
-          <input name="grade2" type="number" min="0" max="10" step="0.01" required>
-        </label>
-        <label>Nota 3 <small>0 a 10</small>
-          <input name="grade3" type="number" min="0" max="10" step="0.01" required>
-        </label>
-        <label>Asistencia (%) <small>0 a 100</small>
-          <input name="attendance" type="number" min="0" max="100" step="0.01" required>
-        </label>
-        <label>Nota de recuperación <small>Opcional, 0 a 10</small>
-          <input name="recovery" type="number" min="0" max="10" step="0.01">
-        </label>
-        <button type="submit">Guardar evaluación</button>
-      </form>
-    </section>
+  <section>
+    <h2>Resultados</h2>
+    <div class="tabla">
+      <table>
+        <thead><tr>
+          <th>N.º</th><th>Estudiante</th><th>Medio ciclo</th><th>Fin de ciclo</th>
+          <th>Asistencia</th><th>Recuperación</th><th>Promedio</th><th>Resultado</th>
+        </tr></thead>
+        <tbody id="filas"></tbody>
+      </table>
+    </div>
+    <p id="vacio">Todavía no hay estudiantes. Llene el formulario para ingresar el primero.</p>
+    <div class="acciones">
+      <button id="otro" disabled>Agregar otro estudiante</button>
+      <button id="terminar" disabled>Terminar y ver resumen</button>
+      <button id="reiniciar" hidden>Empezar de nuevo</button>
+    </div>
+    <div id="resumen" hidden>
+      <h2>Resumen final</h2>
+      <dl>
+        <div><dt>Ingresados</dt><dd id="total"></dd></div>
+        <div><dt>Aprobados</dt><dd id="aprobados"></dd></div>
+        <div><dt>Reprobados</dt><dd id="reprobados"></dd></div>
+      </dl>
+    </div>
+  </section>
+</main>
 
-    <section aria-labelledby="results-title">
-      <h2 id="results-title">Resultados</h2>
-      {% if students %}
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Estudiante</th><th>Promedio</th><th>Asistencia</th><th>Recuperación</th><th>Nota final</th><th>Resultado</th></tr>
-            </thead>
-            <tbody>
-              {% for student in students %}
-                <tr>
-                  <td>{{ student.name }}</td>
-                  <td>{{ "%.2f"|format(student.average) }}</td>
-                  <td>{{ "%.1f"|format(student.attendance) }}%</td>
-                  <td>{{ "%.2f"|format(student.recovery) if student.recovery is not none else "—" }}</td>
-                  <td>{{ "%.2f"|format(student.final_average) }}</td>
-                  <td>{{ student.status }}</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      {% else %}
-        <p class="empty">Todavía no hay estudiantes registrados.</p>
-      {% endif %}
-    </section>
-  </main>
+<script>
+  const $ = id => document.getElementById(id);
+  const campos = ["nombre", "medio", "fin", "asistencia"];
+  let estudiantes = [];
+
+  function formato(n) {
+    return n === null ? "–" : String(Math.round(n * 1000) / 1000);
+  }
+
+  function avisar(texto, esError) {
+    $("mensaje").textContent = texto;
+    $("mensaje").className = esError ? "error" : "";
+  }
+
+  function bloquear(si) {
+    campos.forEach(c => $(c).readOnly = si);
+  }
+
+  function prepararFormulario() {
+    $("formulario").reset();
+    $("zonaRecuperacion").hidden = true;
+    $("evaluar").disabled = false;
+    $("otro").disabled = true;
+    bloquear(false);
+    avisar("", false);
+    $("titulo").textContent = "Estudiante " + (estudiantes.length + 1);
+    $("nombre").focus();
+  }
+
+  function agregarFila(e) {
+    const fila = $("filas").insertRow();
+    [estudiantes.length, e.nombre, formato(e.medio), formato(e.fin), formato(e.asistencia),
+     formato(e.recuperacion), formato(e.promedio)]
+      .forEach(valor => fila.insertCell().textContent = valor);
+    const marca = document.createElement("span");
+    marca.className = "estado " + e.estado;
+    marca.textContent = e.detalle;
+    fila.insertCell().append(marca);
+  }
+
+  $("formulario").addEventListener("submit", async evento => {
+    evento.preventDefault();
+    if ($("evaluar").disabled) return;
+    const pideRecuperacion = !$("zonaRecuperacion").hidden;
+    if (pideRecuperacion && $("recuperacion").value.trim() === "") {
+      avisar("Ingrese la nota de recuperación.", true);
+      return;
+    }
+    const datos = {};
+    campos.forEach(c => datos[c] = $(c).value);
+    if (pideRecuperacion) datos.recuperacion = $("recuperacion").value;
+
+    $("evaluar").disabled = true;
+    avisar("Calculando…", false);
+    try {
+      const respuesta = await fetch("/evaluar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(datos)
+      });
+      const r = await respuesta.json();
+      if (r.error) {
+        avisar(r.error, true);
+        $("evaluar").disabled = false;
+      } else if (r.estado === "recuperacion") {
+        $("textoRecuperacion").textContent =
+          "Promedio del ciclo: " + formato(r.promedio) + ". Debe dar la prueba de recuperación.";
+        $("zonaRecuperacion").hidden = false;
+        $("terminar").disabled = true;
+        bloquear(true);
+        avisar("", false);
+        $("evaluar").disabled = false;
+        $("recuperacion").focus();
+      } else {
+        estudiantes.push(r);
+        agregarFila(r);
+        bloquear(true);
+        $("vacio").hidden = true;
+        $("otro").disabled = false;
+        $("terminar").disabled = false;
+        avisar(r.nombre + ": " + r.detalle.toLowerCase() + ".", false);
+      }
+    } catch (error) {
+      avisar("No se pudo conectar con el servidor. Intente otra vez.", true);
+      $("evaluar").disabled = false;
+    }
+  });
+
+  $("otro").addEventListener("click", prepararFormulario);
+
+  $("terminar").addEventListener("click", () => {
+    const aprobados = estudiantes.filter(e => e.estado === "aprueba").length;
+    $("total").textContent = estudiantes.length;
+    $("aprobados").textContent = aprobados;
+    $("reprobados").textContent = estudiantes.length - aprobados;
+    $("resumen").hidden = false;
+    $("evaluar").disabled = true;
+    $("otro").disabled = true;
+    $("terminar").disabled = true;
+    $("reiniciar").hidden = false;
+    bloquear(true);
+  });
+
+  $("reiniciar").addEventListener("click", () => {
+    estudiantes = [];
+    $("filas").replaceChildren();
+    $("vacio").hidden = false;
+    $("resumen").hidden = true;
+    $("reiniciar").hidden = true;
+    $("terminar").disabled = true;
+    prepararFormulario();
+  });
+</script>
 </body>
 </html>
