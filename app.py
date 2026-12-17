@@ -1,77 +1,77 @@
-from flask import Flask, flash, redirect, render_template, request, url_for
+import math
+import os
+
+from flask import Flask, jsonify, render_template, request
 
 app = Flask(__name__)
-app.secret_key = "cambia-esta-clave-antes-de-publicar-en-produccion"
-
-students = []
 
 
-def parse_score(field, label, required=True):
-    raw_value = request.form.get(field, "").strip()
-    if not raw_value and not required:
-        return None
+def leer_numero(datos, campo, etiqueta, maximo):
+    """Convierte el dato a número y revisa que esté entre 0 y el máximo."""
     try:
-        value = float(raw_value)
-    except ValueError as exc:
-        raise ValueError(f"{label} debe ser un número.") from exc
-    if not 0 <= value <= 10:
-        raise ValueError(f"{label} debe estar entre 0 y 10.")
-    return value
+        numero = float(str(datos.get(campo, "")).strip().replace(",", "."))
+    except ValueError:
+        raise ValueError(f"Ingrese un número válido en {etiqueta}.")
+    if not math.isfinite(numero) or numero < 0 or numero > maximo:
+        raise ValueError(f"El valor de {etiqueta} debe estar entre 0 y {maximo}.")
+    return numero
 
 
-@app.route("/", methods=["GET", "POST"])
-def index():
-    if request.method == "POST":
-        name = request.form.get("name", "").strip()
-        if not name:
-            flash("Escribe el nombre del estudiante.", "error")
-            return redirect(url_for("index"))
+@app.route("/")
+def inicio():
+    return render_template("index.html")
 
-        try:
-            grades = [
-                parse_score("grade1", "La nota 1"),
-                parse_score("grade2", "La nota 2"),
-                parse_score("grade3", "La nota 3"),
-            ]
-            attendance = float(request.form.get("attendance", "").strip())
-            if not 0 <= attendance <= 100:
-                raise ValueError("La asistencia debe estar entre 0 y 100%.")
-            recovery = parse_score("recovery", "La nota de recuperación", required=False)
-        except ValueError as exc:
-            flash(str(exc), "error")
-            return redirect(url_for("index"))
 
-        average = sum(grades) / len(grades)
-        final_average = average
-        recovery_used = False
-        if average < 7 and recovery is not None:
-            final_average = (average + recovery) / 2
-            recovery_used = True
+@app.route("/evaluar", methods=["POST"])
+def evaluar():
+    """Recibe los datos de un estudiante y devuelve su resultado."""
+    datos = request.get_json(silent=True)
+    if not isinstance(datos, dict):
+        return jsonify(error="No se recibieron los datos."), 400
 
-        attendance_ok = attendance >= 75
-        passed = final_average >= 7 and attendance_ok
-        if passed:
-            status = "Aprobado"
-        elif not attendance_ok:
-            status = "Reprobado por asistencia"
-        elif recovery_used:
-            status = "Requiere apoyo académico"
+    try:
+        nombre = str(datos.get("nombre", "")).strip()
+        if nombre == "":
+            raise ValueError("Ingrese el nombre y apellido del estudiante.")
+        medio = leer_numero(datos, "medio", "medio ciclo", 10)
+        fin = leer_numero(datos, "fin", "fin de ciclo", 10)
+        asistencia = leer_numero(datos, "asistencia", "asistencia", 100)
+
+        promedio_ciclo = (medio + fin) / 2
+        recuperacion = None
+        promedio_final = promedio_ciclo
+
+        if asistencia < 75:
+            estado, detalle = "reprueba", "Reprueba por faltas"
+        elif promedio_ciclo < 4:
+            estado, detalle = "reprueba", "Reprueba por notas del ciclo"
+        elif promedio_ciclo >= 7:
+            estado, detalle = "aprueba", "Aprueba con las notas del ciclo"
+        elif datos.get("recuperacion") in (None, ""):
+            # Falta la nota de recuperación: la página la pide al usuario
+            return jsonify(estado="recuperacion", promedio=promedio_ciclo)
         else:
-            status = "Pendiente de recuperación"
+            recuperacion = leer_numero(datos, "recuperacion", "recuperación", 10)
+            promedio_final = (promedio_ciclo + recuperacion) / 2
+            if promedio_final >= 7:
+                estado, detalle = "aprueba", "Aprueba con recuperación"
+            else:
+                estado, detalle = "reprueba", "Reprueba con recuperación"
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
 
-        students.append({
-            "name": name,
-            "average": average,
-            "attendance": attendance,
-            "recovery": recovery,
-            "final_average": final_average,
-            "status": status,
-        })
-        flash(f"Se registraron los resultados de {name}.", "success")
-        return redirect(url_for("index"))
-
-    return render_template("index.html", students=students)
+    return jsonify(
+        nombre=nombre,
+        medio=medio,
+        fin=fin,
+        asistencia=asistencia,
+        recuperacion=recuperacion,
+        promedio=promedio_final,
+        estado=estado,
+        detalle=detalle,
+    )
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    puerto = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=puerto)
